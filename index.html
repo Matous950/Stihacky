@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Protiletadlový kanón</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow: hidden; background: #07131d; color: white; font-family: sans-serif; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    #menu, #end {
+      position: fixed; inset: 0; display: grid; place-items: center;
+      background: rgba(5, 18, 28, .92); z-index: 10;
+    }
+    .panel { width: min(900px, 92vw); text-align: center; }
+    h1 { margin: 0 0 25px; font-size: clamp(38px, 6vw, 72px); letter-spacing: 3px; }
+    #start, #again {
+      margin-top: 22px; border: 0; padding: 16px 35px; background: #2c92bd;
+      color: white; font-size: 18px; font-weight: bold; cursor: pointer;
+    }
+    #end { display: none; }
+    #resetProgress {
+      margin: 12px auto 0; display: block; border: 1px solid #a4b6bc;
+      background: #16252d; color: #dcecf2; padding: 9px 16px; cursor: pointer;
+    }
+    .coin-bar {
+      margin: 12px auto 18px; display: inline-block; min-width: 180px;
+      padding: 10px 18px; border: 1px solid #ffd76a; background: rgba(20, 31, 38, .95);
+      color: #ffd76a; font-weight: bold; font-size: 20px;
+    }
+    .shop {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+      margin: 20px auto; max-width: 760px;
+    }
+    .upgrade {
+      min-height: 150px; border: 1px solid #587181; background: #102633;
+      color: white; padding: 12px; cursor: pointer;
+    }
+    .upgrade:hover { border-color: #74d9ff; }
+    .upgrade strong, .upgrade span { display: block; }
+    .upgrade strong { font-size: 20px; }
+    .upgrade span { color: #bad4df; margin: 7px 0; }
+    .upgrade b { color: #ffd76a; }
+    .upgrade:disabled { opacity: .55; cursor: not-allowed; }
+    .cannon-shop {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+      margin: 18px auto 0; max-width: 860px;
+    }
+    .cannon {
+      min-height: 116px; border: 1px solid #587181; background: #102633;
+      color: white; padding: 10px; cursor: pointer;
+    }
+    .cannon:hover, .cannon.selected { border-color: #74d9ff; background: #18455b; }
+    .cannon strong, .cannon span, .cannon b { display: block; }
+    .cannon span { color: #bad4df; margin: 6px 0; }
+    .cannon b { color: #ffd76a; }
+    .cannon:disabled { opacity: .55; cursor: not-allowed; }
+    .slots {
+      display: flex; justify-content: center; gap: 10px; margin: 14px auto 0;
+    }
+    .slot {
+      min-width: 150px; min-height: 58px; border: 1px solid #587181;
+      background: #0b1c25; color: white; cursor: pointer; padding: 8px;
+    }
+    .slot:hover, .slot.selected { border-color: #74d9ff; background: #153849; }
+    .slot span, .slot strong { display: block; }
+    .slot span { color: #86a6b5; font-size: 12px; }
+    .difficulty {
+      display: flex; justify-content: center; gap: 10px; margin: 12px auto;
+    }
+    .difficulty button {
+      min-width: 150px; border: 1px solid #587181; background: #102633;
+      color: white; padding: 11px 14px; cursor: pointer;
+    }
+    .difficulty button.selected { border-color: #74d9ff; background: #18455b; }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="menu">
+    <div class="panel">
+      <h1>PROTILETADLOVÝ KÁNON</h1>
+      <p>Střílej na bombardéry, než dosáhnou základny.</p>
+      <div id="menuCoins" class="coin-bar">0 COINŮ</div>
+      <div class="difficulty" aria-label="Obtížnost">
+        <button data-difficulty="easy">LEHKÁ</button>
+        <button class="selected" data-difficulty="normal">NORMÁLNÍ</button>
+        <button data-difficulty="hard">TĚŽKÁ</button>
+      </div>
+      <div class="shop">
+        <button class="upgrade" data-upgrade="firerate">
+          <strong>FIRERATE</strong>
+          <span>Rychlejší střelba</span>
+          <b>100 coinů</b>
+        </button>
+        <button class="upgrade" data-upgrade="damage">
+          <strong>DAMAGE</strong>
+          <span>Více poškození zásahu</span>
+          <b>100 coinů</b>
+        </button>
+        <button class="upgrade" data-upgrade="cannons">
+          <strong>POČET KANÓNŮ</strong>
+          <span>Přidá další kanón</span>
+          <b>100 coinů</b>
+        </button>
+      </div>
+      <div class="cannon-shop">
+        <button class="cannon selected" data-cannon="standard">
+          <strong>ZÁKLADNÍ</strong><span>Vyvážená palba</span><b>VYBAVENO</b>
+        </button>
+        <button class="cannon" data-cannon="gatling">
+          <strong>GATLING</strong><span>Velká rychlost střelby</span><b>500 coinů</b>
+        </button>
+        <button class="cannon" data-cannon="heavy">
+          <strong>TĚŽKÝ</strong><span>Vysoké poškození</span><b>1200 coinů</b>
+        </button>
+        <button class="cannon" data-cannon="plasma">
+          <strong>PLAZMA</strong><span>Rychlý a silný</span><b>2500 coinů</b>
+        </button>
+      </div>
+      <div id="cannonSlots" class="slots"></div>
+      <button id="start">SPUSTIT MISI</button>
+      <button id="resetProgress">ZAČÍT OD ZAČÁTKU</button>
+    </div>
+  </div>
+  <div id="end">
+    <div class="panel">
+      <h1 id="endTitle"></h1>
+      <p id="endText"></p>
+      <div id="endCoins" class="coin-bar">0 COINŮ</div>
+      <button id="again">HRÁT ZNOVU</button>
+      <button id="openShop" class="upgrade" style="display:inline-block;min-height:48px;margin-left:8px;padding:12px 20px">
+        UPGRADY
+      </button>
+    </div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
